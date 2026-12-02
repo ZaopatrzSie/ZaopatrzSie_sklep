@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zaopatrz Się – Zaopatrzenie Biura B2B</title>
+    <!-- Ładowanie Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Czcionka Inter dla maksymalnej czytelności katalogowej i tabelarycznej -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            bg: '#F6F7F9',
+                            surface: '#FFFFFF',
+                            border: '#E2E6EC',
+                            primary: '#2B3A4A',
+                            primaryHover: '#1E2936',
+                            accent: '#3B6E5C',
+                            accentLight: '#EDF4F1',
+                            muted: '#64748B',
+                            text: '#1E293B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Wyrównanie szerokości cyfr dla czytelnego skanowania cen netto */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Dyskretny pasek przewijania dla kategorii */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Ukrycie strzałek w polach numerycznych */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-brand-bg text-brand-text font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         GÓRNY PASEK NAWIGACJI (STICKY)
+         ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-brand-surface border-b border-brand-border shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                
+                <!-- Logo i nazwa sklepu -->
+                <div class="flex items-center justify-between">
+                    <a href="#" onclick="resetFilters(event)" class="flex items-center gap-3 group focus:outline-none">
+                        <div class="w-10 h-10 rounded-lg bg-brand-primary text-white flex items-center justify-center shadow-sm group-hover:bg-brand-primaryHover transition-colors">
+                            <!-- Minimalistyczna ikona teczki / zaopatrzenia -->
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg font-bold tracking-tight text-brand-primary">Zaopatrz Się</span>
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">B2B</span>
+                            </div>
+                            <p class="text-xs text-brand-muted">Kompleksowe zaopatrzenie biur • Ceny netto</p>
+                        </div>
+                    </a>
+
+                    <!-- Przycisk koszyka (wersja mobilna) -->
+                    <button onclick="toggleCart(true)" class="md:hidden relative flex items-center gap-2 bg-brand-primary hover:bg-brand-primaryHover text-white px-3.5 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span id="mobileCartTotal" class="tabular-nums font-semibold">0,00 zł</span>
+                        <span id="mobileCartBadge" class="ml-0.5 bg-white text-brand-primary text-xs font-bold px-1.5 py-0.2 rounded-full tabular-nums">0</span>
+                    </button>
+                </div>
+
+                <!-- Wyszukiwarka produktów -->
+                <div class="flex-1 max-w-xl">
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            oninput="handleSearch(this.value)"
+                            placeholder="Szukaj po nazwie produktu lub nr kat. (np. papier A4, koperta C5, #17)..." 
+                            class="w-full pl-10 pr-9 py-2 bg-slate-50 border border-brand-border rounded-lg text-sm text-brand-text placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-primary transition-colors"
+                        >
+                        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Wyczyść wyszukiwanie">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Przycisk koszyka (wersja desktop) -->
+                <div class="hidden md:flex items-center gap-3">
+                    <div class="text-right hidden lg:block">
+                        <span class="block text-[11px] uppercase tracking-wider text-brand-muted font-medium">Wszystkie ceny</span>
+                        <span class="text-xs font-semibold text-brand-primary">Wartości NETTO</span>
+                    </div>
+                    <button onclick="toggleCart(true)" class="flex items-center gap-3 bg-brand-primary hover:bg-brand-primaryHover text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer">
+                        <div class="relative">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <span id="desktopCartBadge" class="absolute -top-2 -right-2 bg-brand-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center tabular-nums">0</span>
+                        </div>
+                        <div class="text-left leading-tight">
+                            <span class="block text-[11px] text-slate-300">Koszyk zamówienia</span>
+                            <span id="desktopCartTotal" class="font-semibold tabular-nums">0,00 zł netto</span>
+                        </div>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Pasek kategorii -->
+        <div class="border-t border-brand-border bg-slate-50/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <nav id="categoryTabs" class="flex items-center gap-1.5 py-2 overflow-x-auto no-scrollbar" aria-label="Kategorie produktów">
+                    <!-- Zakładki generowane dynamicznie przez JS -->
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         GŁÓWNA ZAWARTOŚĆ KATALOGU
+         ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Pasek informacyjny i narzędziowy (licznik, sortowanie, przełącznik widoku) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-3 border-b border-brand-border">
+            <div>
+                <h1 id="currentCategoryTitle" class="text-lg font-semibold text-brand-primary">Wszystkie produkty</h1>
+                <p class="text-xs text-brand-muted mt-0.5">
+                    Wyświetlono <span id="productsCount" class="font-semibold text-brand-text tabular-nums">115</span> pozycji • Podane kwoty są cenami <strong class="font-semibold text-brand-text">netto</strong>.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 self-start sm:self-auto">
+                <!-- Sortowanie -->
+                <select id="sortSelect" onchange="handleSort(this.value)" aria-label="Sortuj produkty" class="bg-white border border-brand-border rounded-lg px-3 py-1.5 text-xs font-medium text-brand-text focus:outline-none focus:border-brand-primary cursor-pointer">
+                    <option value="default">Sortuj: Domyślnie (nr kat.)</option>
+                    <option value="name-asc">Nazwa: A – Z</option>
+                    <option value="price-asc">Cena netto: od najniższej</option>
+                    <option value="price-desc">Cena netto: od najwyższej</option>
+                </select>
+
+                <!-- Przełącznik widoku: Siatka / Lista kompaktowa -->
+                <div class="inline-flex rounded-lg border border-brand-border bg-white p-0.5" role="group">
+                    <button id="viewGridBtn" onclick="setViewMode('grid')" title="Widok kafelków" class="p-1.5 rounded-md text-xs font-medium flex items-center gap-1 bg-brand-primary text-white transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                        </svg>
+                        <span class="hidden sm:inline">Kafelki</span>
+                    </button>
+                    <button id="viewListBtn" onclick="setViewMode('list')" title="Widok listy szybkiego zamówienia" class="p-1.5 rounded-md text-xs font-medium flex items-center gap-1 text-brand-muted hover:text-brand-text transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <span class="hidden sm:inline">Lista</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kontener produktów -->
+        <div id="productsContainer"></div>
+
+        <!-- Komunikat braku wyników wyszukiwania -->
+        <div id="emptyState" class="hidden bg-white border border-brand-border rounded-xl p-10 text-center my-6">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+            </div>
+            <h3 class="text-base font-semibold text-brand-primary">Nie znaleziono pasujących produktów</h3>
+            <p class="text-sm text-brand-muted mt-1">Spróbuj wpisać inną nazwę lub wyczyść wybrane filtry kategorii.</p>
+            <button onclick="resetFilters()" class="mt-4 inline-flex items-center px-4 py-2 bg-brand-primary text-white text-sm font-medium rounded-lg hover:bg-brand-primaryHover transition-colors">
+                Pokaż cały katalog
+            </button>
+        </div>
+
+    </main>
+
+    <!-- =====================================================================
+         STOPKA SKLEPU Z DANYMI KONTAKTOWYMI
+         ===================================================================== -->
+    <footer class="bg-white border-t border-brand-border mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-brand-primary text-white flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                            </svg>
+                        </div>
+                        <span class="font-bold text-base text-brand-primary">Zaopatrz Się</span>
+                    </div>
+                    <p class="text-xs text-brand-muted mt-2.5 leading-relaxed">
+                        Katalog zamówień B2B dla biur i firm. Złóż zamówienie bez płatności online – realizujemy dostawy bezpośrednio dla stałych i nowych kontrahentów.
+                    </p>
+                </div>
+
+                <div>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-brand-primary mb-2.5">Kontakt i zamówienia</h2>
+                    <ul class="space-y-1.5 text-sm text-brand-text">
+                        <li class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-brand-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                            <a href="mailto:biuro.zaopatrzsie@gmail.com" class="hover:text-brand-primary underline decoration-slate-300 underline-offset-2">biuro.zaopatrzsie@gmail.com</a>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-brand-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
+                            <span>
+                                <a href="tel:+48574190550" class="hover:text-brand-primary tabular-nums font-medium">574 190 550</a>
+                                <span class="text-brand-muted mx-1">lub</span>
+                                <a href="tel:+48733984007" class="hover:text-brand-primary tabular-nums font-medium">733 984 007</a>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-50 border border-brand-border rounded-lg p-3.5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-brand-primary mb-1.5">Informacje cenowe</h2>
+                    <p class="text-xs text-brand-muted leading-relaxed">
+                        Wszystkie podane ceny są <strong class="text-brand-text font-semibold">cenami netto</strong> (nie zawierają podatku VAT). Do napojów w butelkach PET automatycznie doliczana jest kaucja zwrotna <strong class="text-brand-text font-semibold">0,50 zł / szt.</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         WYSUWANY PANEL KOSZYKA I FORMULARZ ZAMÓWIENIA B2B
+         ===================================================================== -->
+    <div id="cartOverlay" onclick="toggleCart(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+
+    <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 ease-out flex flex-col border-l border-brand-border" aria-label="Koszyk zamówienia">
+        
+        <!-- Nagłówek koszyka -->
+        <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-slate-50">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-5 h-5 text-brand-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
+                <h2 class="text-base font-bold text-brand-primary">Twój koszyk zamówienia</h2>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="clearCartBtn" onclick="clearCart()" class="hidden text-xs text-slate-500 hover:text-red-600 px-2 py-1 rounded transition-colors">
+                    Wyczyść
+                </button>
+                <button onclick="toggleCart(false)" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-brand-text transition-colors" aria-label="Zamknij koszyk">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Zawartość koszyka (przewijana) -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+            
+            <!-- Lista produktów w koszyku -->
+            <div id="cartItemsList" class="space-y-3">
+                <!-- Generowane przez JS -->
+            </div>
+
+            <!-- Pusty koszyk -->
+            <div id="emptyCartMessage" class="py-12 text-center">
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </div>
+                <p class="text-sm font-medium text-brand-text">Koszyk jest obecnie pusty</p>
+                <p class="text-xs text-brand-muted mt-1">Dodaj artykuły biurowe z katalogu, aby złożyć zamówienie.</p>
+            </div>
+
+            <!-- Podsumowanie kwot i formularz zamówienia (widoczne gdy są produkty) -->
+            <div id="checkoutSection" class="hidden space-y-5 pt-2 border-t border-brand-border">
+                
+                <!-- Podsumowanie wartości -->
+                <div class="bg-slate-50 border border-brand-border rounded-xl p-4 space-y-2 text-sm">
+                    <div class="flex justify-between text-brand-muted">
+                        <span>Wartość produktów (netto):</span>
+                        <span id="summaryProductsNetto" class="font-medium text-brand-text tabular-nums">0,00 zł</span>
+                    </div>
+                    <div id="summaryDepositRow" class="hidden flex justify-between text-brand-muted">
+                        <span>Kaucja za butelki PET (<span id="summaryBottlesCount" class="tabular-nums">0</span> szt. × 0,50 zł):</span>
+                        <span id="summaryDepositTotal" class="font-medium text-brand-text tabular-nums">0,00 zł</span>
+                    </div>
+                    <div class="pt-2 border-t border-brand-border flex justify-between items-baseline">
+                        <span class="font-semibold text-brand-primary">Razem do zamówienia:</span>
+                        <div class="text-right">
+                            <span id="summaryGrandTotal" class="text-lg font-bold text-brand-primary tabular-nums">0,00 zł</span>
+                            <span class="block text-[11px] text-brand-muted">kwota netto + ew. kaucja</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prosty formularz B2B (Nazwa firmy + NIP) -->
+                <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-3.5" novalidate>
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-brand-primary">Dane zamawiającej firmy</h3>
+                        <span class="text-[11px] text-brand-muted">Bez płatności online</span>
+                    </div>
+
+                    <div>
+                        <label for="companyName" class="block text-xs font-semibold text-brand-text mb-1">
+                            Nazwa firmy <span class="text-red-600">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="companyName" 
+                            name="companyName" 
+                            required 
+                            placeholder="np. Biuro Rachunkowe Kowalski Sp. z o.o."
+                            class="w-full px-3.5 py-2.5 bg-white border border-brand-border rounded-lg text-sm text-brand-text placeholder-slate-400 focus:outline-none focus:border-brand-primary transition-colors"
+                        >
+                        <p id="companyNameError" class="hidden text-xs text-red-600 mt-1">Proszę podać nazwę firmy.</p>
+                    </div>
+
+                    <div>
+                        <label for="companyNip" class="block text-xs font-semibold text-brand-text mb-1">
+                            NIP firmy (10 cyfr) <span class="text-red-600">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="companyNip" 
+                            name="companyNip" 
+                            required 
+                            maxlength="15"
+                            inputmode="numeric"
+                            placeholder="np. 5261040828"
+                            oninput="clearFieldError('companyNipError')"
+                            class="w-full px-3.5 py-2.5 bg-white border border-brand-border rounded-lg text-sm text-brand-text placeholder-slate-400 tabular-nums focus:outline-none focus:border-brand-primary transition-colors"
+                        >
+                        <p id="companyNipError" class="hidden text-xs text-red-600 mt-1">Proszę wpisać poprawny 10-cyfrowy numer NIP.</p>
+                    </div>
+
+                    <!-- Opcjonalne uwagi -->
+                    <div>
+                        <label for="orderNotes" class="block text-xs font-medium text-brand-muted mb-1">
+                            Uwagi do zamówienia <span class="font-normal">(opcjonalnie)</span>
+                        </label>
+                        <textarea 
+                            id="orderNotes" 
+                            name="orderNotes" 
+                            rows="2" 
+                            placeholder="np. dostawa w godzinach 9:00–14:00, II piętro..."
+                            class="w-full px-3.5 py-2 bg-white border border-brand-border rounded-lg text-sm text-brand-text placeholder-slate-400 focus:outline-none focus:border-brand-primary transition-colors"
+                        ></textarea>
+                    </div>
+
+                    <!-- Komunikat błędu wysyłki -->
+                    <div id="submitErrorBox" class="hidden bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-800 space-y-2">
+                        <p id="submitErrorText" class="font-medium"></p>
+                        <a id="fallbackMailtoLink" href="#" class="inline-flex items-center gap-1.5 font-semibold underline text-red-900">
+                            Otwórz zamówienie w programie pocztowym →
+                        </a>
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        id="submitOrderBtn"
+                        class="w-full py-3 px-4 bg-brand-accent hover:bg-[#2F594A] text-white font-semibold text-sm rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        <span>Zamów</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </button>
+
+                    <p class="text-[11px] text-center text-brand-muted">
+                        Zamówienie zostanie przekazane bezpośrednio do realizacji na adres <span class="font-medium text-brand-text">biuro.zaopatrzsie@gmail.com</span>.
+                    </p>
+                </form>
+            </div>
+
+            <!-- Ekran potwierdzenia wysłania zamówienia -->
+            <div id="orderSuccessScreen" class="hidden py-6 space-y-4">
+                <div class="bg-brand-accentLight border border-[#C6DFD5] rounded-xl p-5 text-center">
+                    <div class="w-12 h-12 rounded-full bg-brand-accent text-white flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-brand-primary">Dziękujemy! Zamówienie zostało wysłane</h3>
+                    <p id="successSubtext" class="text-xs text-brand-text mt-1.5 leading-relaxed">
+                        Twoja lista produktów została przesłana do sklepu <strong>Zaopatrz Się</strong> (biuro.zaopatrzsie@gmail.com).
+                    </p>
+                </div>
+
+                <!-- Podgląd wysłanej wiadomości (szczególnie pomocny przy konfiguracji klucza lub jako potwierdzenie dla klienta) -->
+                <div class="bg-slate-50 border border-brand-border rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-brand-primary">Podsumowanie wysłanego zamówienia:</span>
+                        <button onclick="copyOrderSummary()" id="copySummaryBtn" class="text-xs text-brand-primary hover:underline font-medium">
+                            Kopiuj treść
+                        </button>
+                    </div>
+                    <pre id="sentOrderPreview" class="text-xs text-brand-text whitespace-pre-wrap font-sans bg-white border border-brand-border rounded-lg p-3 leading-relaxed"></pre>
+                    
+                    <!-- Ostrzeżenie widoczne tylko przed wklejeniem klucza Web3Forms -->
+                    <div id="demoKeyNotice" class="hidden bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 space-y-2">
+                        <p class="font-semibold">Tryb konfiguracji (brak wklejonego klucza Web3Forms):</p>
+                        <p>Aby zamówienia wysyłały się w tle jednym kliknięciem, wklej darmowy klucz z <strong>web3forms.com</strong> w pliku <code>index.html</code>. Możesz też od razu wysłać to zamówienie przez swój program pocztowy:</p>
+                        <a id="demoMailtoBtn" href="#" class="inline-block bg-amber-800 text-white px-3 py-1.5 rounded-md font-medium hover:bg-amber-900">
+                            Wyślij teraz przez e-mail (mailto)
+                        </a>
+                    </div>
+                </div>
+
+                <button onclick="closeSuccessAndReset()" class="w-full py-2.5 px-4 bg-brand-primary hover:bg-brand-primaryHover text-white text-sm font-medium rounded-lg transition-colors">
+                    Wróć do katalogu produktów
+                </button>
+            </div>
+
+        </div>
+    </aside>
+
+    <!-- Dyskretne powiadomienie (Toast) po dodaniu produktu -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-200 bg-brand-primary text-white text-xs font-medium px-4 py-3 rounded-lg shadow-lg flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="toastText">Dodano do koszyka</span>
+    </div>
+
+    <!-- =====================================================================
+         LOGIKA SKLEPU, BAZA PRODUKTÓW I INTEGRACJA Z WEB3FORMS
+         ===================================================================== -->
+    <script>
+        /**
+         * ===================================================================
+         * KONFIGURACJA WYSYŁKI ZAMÓWIEŃ NA E-MAIL (biuro.zaopatrzsie@gmail.com)
+         * ===================================================================
+         * 1. Wejdź na stronę: https://web3forms.com/
+         * 2. Wpisz swój adres: biuro.zaopatrzsie@gmail.com i kliknij "Create Access Key".
+         * 3. Odbierz maila od Web3Forms i skopiuj otrzymany klucz (Access Key).
+         * 4. Wklej go poniżej zamiast tekstu: TUTAJ_WKLEJ_SWOJ_KLUCZ_WEB3FORMS
+         */
+        const WEB3FORMS_ACCESS_KEY = "TUTAJ_WKLEJ_SWOJ_KLUCZ_WEB3FORMS";
+        const STORE_EMAIL = "biuro.zaopatrzsie@gmail.com";
+        const DEPOSIT_PER_BOTTLE = 0.50; // Kaucja 0,50 zł za każdą butelkę PET
+
+        // Lista kategorii w kolejności wyświetlania
+        const CATEGORIES = [
+            "Wszystkie",
+            "Papier i etykiety",
+            "Koperty i wysyłka",
+            "Archiwizacja, oprawa i laminacja",
+            "Artykuły piśmienne i biurowe",
+            "Artykuły spożywcze i napoje",
+            "BHP, higiena, baterie i organizacja"
+        ];
+
+        // Pełna baza 115 produktów (pierwsze ceny netto, kaucja przypisana do wód PET)
+        const PRODUCTS = [
+            { id: 1, name: "FOLIA A4 DO RZUTNIKA AVERY DO DRUK. LASER. 3562", price: 69.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 2, name: "PLASTER DO CIĘCIA VISCOPLAST 5M X 2,5CM ROLKA", price: 23.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 3, name: "PLASTER DO CIĘCIA VISCOPLAST 5M X 4CM ROLKA", price: 14.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 4, name: "MLEKO ZAMBROWSKIE 1L 3,2%", price: 3.89, category: "Artykuły spożywcze i napoje", bottles: 0 },
+            { id: 5, name: "OKŁADKA DO BINDOWANIA A4 TRANS. 0,15 DOTTS 100SZT", price: 39.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 6, name: "OKŁADKA DO BINDOWANIA A4 SKÓROPOD. CZAR. 100SZT", price: 39.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 7, name: "LINIJKA I EKIERKA ZESTAW", price: 9.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 8, name: "TRYTYTKI UV CZARNE 3,6X300 100SZT", price: 16.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 9, name: "TRYTYTKI UV BIAŁE 3,6X150 100SZT", price: 16.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 10, name: "TAŚMA DWUSTRONNA 50MM/25M DALPO", price: 11.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 11, name: "TAŚMA DWUSTRONNA 38MM/25M 130-1207", price: 10.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 12, name: "ŚRODKI HIGIENICZNE MIX", price: 13.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 13, name: "BATERIA LR44 ENERGIZER 1.5V 2SZT", price: 5.89, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 14, name: "PAPIER A4 80G 100ARK MIX INTENS/5 KRESKA", price: 24.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 15, name: "PAPIER PAKOWY NATRON SZARY", price: 3.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 16, name: "PAPIER XERO KOL A4 160G MIX INTENS./5 OP 250 ARK", price: 69.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 17, name: "PAPIER A4 500ARK PLANO/COPY/QUEDI/HAPPY/IGEPA", price: 10.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 18, name: "BATERIA ENERGIZER ALKALINE INDUST. AA LR6 10 SZT", price: 15.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 19, name: "CUKIER BIAŁY SASZETKI 200 SZT", price: 19.99, category: "Artykuły spożywcze i napoje", bottles: 0 },
+            { id: 20, name: "FOLIA DO BIND. A4 150 MIC PRZEZROCZYSTA OFFICE", price: 38.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 21, name: "FOLIOPIS STABILO OHP 841/46 S 0,4MM CZAR", price: 5.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 22, name: "KOPERTA C4 HK BIAŁA FOL 50 SZT Z", price: 18.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 23, name: "KOPERTA C5 HK BIAŁA FOL 50 SZT", price: 11.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 24, name: "MARKER PERMAN. TOMA TO-90 CZARNY K. OKR", price: 2.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 25, name: "NOTES SAM.OFFICE PROD.76X76MM ZOLTY OP 1 4047611-06", price: 1.59, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 26, name: "NOŻYCZKI METAL 21CM OFFICE", price: 8.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 27, name: "OKŁADKA DO BINDOWANIA A4 APEX SKÓR. CZAR. 100SZT", price: 38.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 28, name: "ZAKŁADKI IND. DOTTS 4 X40 4 KOL NEON", price: 7.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 29, name: "ZAKREŚLACZ DONAU D-TEXT 1-5MM 6 KOL", price: 23.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 30, name: "SKOROSZYT A4 PP PENTEL ZACISKOWY MIX KOLORÓW", price: 7.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 31, name: "KOSZ NA ŚMIECI DOTTS SIATKA CZARNY 19L", price: 28.89, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 32, name: "KOSZ NA ODPADY 120L ZIELONY", price: 149.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 33, name: "KOPERTA B4 HK BIAŁA 50SZT", price: 24.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 34, name: "KOPERTA C6 NK 1000SZT", price: 69.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 35, name: "KOPERTA DL HK BIAŁA 1000 SZT", price: 69.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 36, name: "ZSZYWACZ DELI 30K NIEB 03010", price: 29.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 37, name: "FOLIA LAMINACYJNA A4 125MIC 100SZT OPUS", price: 23.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 38, name: "FOLIA LAMINACYJNA ARGO 65X95MM 100MIC 100 SZTUK", price: 15.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 39, name: "KOPERTA B5 SK BIAŁA 500 SZT", price: 59.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 40, name: "KOPERTA C4 SK BIAŁA 250 SZT", price: 69.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 41, name: "KOPERTA C5 SK BIAŁA 500SZT", price: 59.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 42, name: "ZSZYWACZ KANGARO VERTICA 45 CZARNY", price: 34.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 43, name: "DZIURKACZ KANGARO AION-30 SZARY", price: 34.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 44, name: "FOLIA LAMINACYJNA A5 100MIC 100SZT. OFFICE", price: 19.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 45, name: "FOLIA LAMINACYJNA A6 80MIC 100SZT OPUS 1 11X154", price: 16.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 46, name: "DŁUGOPIS AUT. 0,7 STARPAK QUICK 36/432 NIEBIESKI", price: 2.19, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 47, name: "GUMKA DO MAZANIA PENTEL ZEH05", price: 3.19, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 48, name: "KALKULATOR DONAU CT-500VII / DT4101", price: 58.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 49, name: "KOŁONOTATNIK OXFORD A4 80K # TOP COLOR 4 00169233", price: 7.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 50, name: "KOREKTOR TAŚMA 4,2 X 10MB TIPPEX 8207892", price: 13.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 51, name: "KOSZULKA A4 GROSZEK BANTEX BUDGET FOLIA 100SZT", price: 9.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 52, name: "KUBEK NA DŁUGOPISY DOTTS SIATKA CZARNY 98X91MM", price: 4.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 53, name: "LINIJKA 20CM MAPED NIEŁAMLIWA", price: 4.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 54, name: "LINIJKA 30CM MAPED NIEŁAMLIWA", price: 6.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 55, name: "NOTES SAM.OFFICE PROD.A3 38X51 ŻÓŁTY 14 047411-06", price: 0.89, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 56, name: "NOTES SAMOP. 76X76 400K DOTTS TĘCZOWA", price: 15.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 57, name: "NOTES SAMOP. STICK N 38X51MM 12SZT MIX NEON 21532", price: 28.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 58, name: "NOŻYCZKI METAL 21CM D.RECT SG210 GUM. UCHWYT", price: 8.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 59, name: "SPINACZ 28MM 100SZT GRAND", price: 1.69, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 60, name: "WORECZKI STRUNOWE 200 X 250 100SZT", price: 17.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 61, name: "SKOROSZYT DO AKT OSOBOWYCH ZAW 15211 ESSELTE 10SZT", price: 14.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 62, name: "KOPERTA C5 OZDOBNA PEARL CZARNA 150G 10SZT", price: 10.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 63, name: "KOPERTA C5 OZDOBNA PEARL GRANATOWA 150G 10SZT", price: 10.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 64, name: "KOPERTA C5 OZDOBNA PEARL ZIELONA 150G 10SZT", price: 10.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 65, name: "ETYKIETA SAMOP. 105X57 EMER 100SZT", price: 29.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 66, name: "ETYKIETA SAMOP. 210X297 EMERSON 100SZT A4", price: 29.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 67, name: "ETYKIETA SAMOP. 105X42,4 EMERSON 100SZT", price: 29.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 68, name: "KOPERTA C5 OZDOBNA PEARL CZERWONA 120G 10SZT", price: 10.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 69, name: "ETYKIETA SAMOP. 52,5X29,6 EMERSON 100SZT", price: 29.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 70, name: "PAPIER A4 80G 500ARK BLUE COPY", price: 10.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 71, name: "PAPIER A4 80G 250ARK MIX KOL. KRESKA", price: 29.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 72, name: "PAPIER A4 120G 250ARK COLOR COPY CC412 P/7", price: 27.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 73, name: "PAPIER A4 160G 250 ARK COLOR COPY", price: 34.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 74, name: "PAPIER A4 200G 250ARK COLOR COPY COATED SILK", price: 31.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 75, name: "PAPIER A4 250G 125ARK COLOR COPY K/7", price: 28.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 76, name: "TRYTYTKI PASKI ZACISKOWE 250X4,8 100 SZT", price: 9.69, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 77, name: "PAPIER A4 200G 250ARK COLOR COPY K/5", price: 29.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 78, name: "PAPIER A4 100G 500ARK COLOR COPY", price: 34.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 79, name: "PAPIER A4 300G 125ARK COLOR COPY K/5", price: 31.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 80, name: "PAPIER KSERO A4 HP OFFICE 80G", price: 10.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 81, name: "WODA NGAZ PRIMAVERA 5L", price: 5.99, category: "Artykuły spożywcze i napoje", bottles: 1 },
+            { id: 82, name: "WKŁAD PIÓRO KULKOWE FRIXION POINT 0,5 NIEBIESKI", price: 6.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 83, name: "WODA NGAZ ZYWIEC 5L", price: 8.99, category: "Artykuły spożywcze i napoje", bottles: 1 },
+            { id: 84, name: "KOPERTA POWIETRZNA G17 240X330 A4", price: 1.89, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 85, name: "ZAKREŚLACZ MAPED FLUO PEPS 6 SZT KOMPLET 742557", price: 28.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 86, name: "WKŁAD PENTEL DO PIÓRA ENERGEL LR7 CZARNY", price: 5.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 87, name: "WORECZKI STRUNOWE 80 X 120 100SZT", price: 6.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 88, name: "WORECZKI STRUNOWE 250 X 350 100SZT", price: 28.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 89, name: "WORECZKI STRUNOWE 120 X 180 100SZT", price: 9.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 90, name: "KOPERTA C5 HK BIAŁA 500 SZT", price: 88.99, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 91, name: "KOPERTA C4 HK BIAŁA 250 SZT", price: 99.89, category: "Koperty i wysyłka", bottles: 0 },
+            { id: 92, name: "SZUFLADA OFFICE PRZEZ 18016011-90", price: 8.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 93, name: "TECZKA A4 Z GUMKĄ LAKIEROWANA 390G DOTTS GRANAT", price: 2.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 94, name: "CUKIER SYPKI 1 KG", price: 4.49, category: "Artykuły spożywcze i napoje", bottles: 0 },
+            { id: 95, name: "MLEKO BEZ LAKTOZY 1L 1,5% UHT WYDOJONE", price: 4.89, category: "Artykuły spożywcze i napoje", bottles: 0 },
+            { id: 96, name: "WODA NG ARO 0,5L 6 SZT", price: 1.09, category: "Artykuły spożywcze i napoje", bottles: 6 },
+            { id: 97, name: "SEGREGATOR DOTTS EKO A4/75MM NIEBIESKI 627598", price: 7.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 98, name: "ZSZYWKI 24/6 1000SZT", price: 1.69, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 99, name: "BATERIA CR2032 VERBATIM 3V 4 SZTUKI 49533", price: 6.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 100, name: "BATERIA CR2025 VERBATIM 3V 4 SZTUKI", price: 6.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 102, name: "WODA GAZ ARO 0,5L 6 SZT", price: 1.09, category: "Artykuły spożywcze i napoje", bottles: 6 },
+            { id: 103, name: "BRULION A4 192K TW.#", price: 34.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 104, name: "FOLIOPIS STABILO OHP 843/46 1MM CZARNY", price: 5.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 105, name: "GUMKI RECEPTURKI 500G TITANIUM MIX 146274", price: 28.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 106, name: "KOŁONOTATNIK A5 100K # MIĘKKA OPR. INTERDRUK", price: 17.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 107, name: "KOŁONOTATNIK B5/100 OXFORD TOUCH TREND 400175460", price: 15.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 108, name: "SKOROSZYT A4 PCV WPINANY NIEBIESKI DOTTS", price: 1.69, category: "Archiwizacja, oprawa i laminacja", bottles: 0 },
+            { id: 109, name: "TAŚMA DWUSTRONNA SCOTCH 12MMX6 3MB+GIL 136D", price: 13.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 110, name: "TAŚMA SAMOP. GRAND 18MM X 30M A8", price: 1.59, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 111, name: "TEMPERÓWKA MAPED IGLOO 534754", price: 5.99, category: "Artykuły piśmienne i biurowe", bottles: 0 },
+            { id: 112, name: "ZESZYT B5 160K # LAM U-PAP 001", price: 19.99, category: "Papier i etykiety", bottles: 0 },
+            { id: 113, name: "MLEKO UHT 1L 3,2%", price: 3.89, category: "Artykuły spożywcze i napoje", bottles: 0 },
+            { id: 114, name: "WODA NIEGAZ. PRIMAVERA 0,5L 6SZT/ZGRZEWKA", price: 1.69, category: "Artykuły spożywcze i napoje", bottles: 6 },
+            { id: 115, name: "MINUTNIK", price: 19.99, category: "BHP, higiena, baterie i organizacja", bottles: 0 },
+            { id: 116, name: "SEGREGATOR OFFICER PP A4/75MM NIEBIESKI", price: 7.99, category: "Archiwizacja, oprawa i laminacja", bottles: 0 }
+        ];
+
+        // Stan aplikacji
+        let state = {
+            selectedCategory: "Wszystkie",
+            searchQuery: "",
+            sortBy: "default",
+            viewMode: "grid", // 'grid' lub 'list'
+            cart: loadCartFromStorage(), // obiekt { [productId]: quantity }
+            lastFormattedOrder: ""
+        };
+
+        // ===================================================================
+        // FUNKCJE POMOCNICZE (FORMATOWANIE, WALIDACJA NIP, IKONY KATEGORII)
+        // ===================================================================
+
+        function formatPLN(amount) {
+            return amount.toFixed(2).replace('.', ',') + ' zł';
+        }
+
+        function loadCartFromStorage() {
+            try {
+                const saved = localStorage.getItem('zaopatrz_sie_cart_v1');
+                return saved ? JSON.parse(saved) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveCartToStorage() {
+            try {
+                localStorage.setItem('zaopatrz_sie_cart_v1', JSON.stringify(state.cart));
+            } catch (e) {
+                // Ignoruj błędy localStorage w trybie prywatnym
+            }
+        }
+
+        // Walidacja polskiego numeru NIP (10 cyfr + suma kontrolna)
+        function isValidPolishNIP(rawNip) {
+            const nip = rawNip.replace(/[\s-]/g, '');
+            if (!/^\d{10}$/.test(nip)) return false;
+            // Odrzuć ciągi samych zer
+            if (nip === '0000000000') return false;
+
+            const weights = [6, 5, 7, 2, 3, 4, 5, 6, 7];
+            let sum = 0;
+            for (let i = 0; i < 9; i++) {
+                sum += parseInt(nip[i], 10) * weights[i];
+            }
+            const control = sum % 11;
+            if (control === 10) return false;
+            return control === parseInt(nip[9], 10);
+        }
+
+        // Stonowane ikony SVG dla kategorii (wyświetlane jako fallback gdy brak pliku zdjecia/{id}.jpg)
+        function getCategoryIconSVG(category) {
+            switch (category) {
+                case "Papier i etykiety":
+                    return `<svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`;
+                case "Koperty i wysyłka":
+                    return `<svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
+                case "Archiwizacja, oprawa i laminacja":
+                    return `<svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>`;
+                case "Artykuły piśmienne i biurowe":
+                    return `<svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>`;
+                case "Artykuły spożywcze i napoje":
+                    return `<svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v3l-2 3v10a2 2 0 002 2h4a2 2 0 002-2V9l-2-3V3"/></svg>`;
+                default:
+                    return `<svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>`;
+            }
+        }
+
+        // ===================================================================
+        // RENDEROWANIE KATEGORII I KATALOGU PRODUKTÓW
+        // ===================================================================
+
+        function renderCategoryTabs() {
+            const nav = document.getElementById('categoryTabs');
+            nav.innerHTML = CATEGORIES.map(cat => {
+                const count = cat === "Wszystkie"
+                    ? PRODUCTS.length
+                    : PRODUCTS.filter(p => p.category === cat).length;
+                const isActive = state.selectedCategory === cat;
+                const activeClasses = isActive
+                    ? "bg-brand-primary text-white shadow-sm"
+                    : "bg-white text-brand-text border border-brand-border hover:bg-slate-100";
+
+                return `
+                    <button 
+                        onclick="selectCategory('${cat}')" 
+                        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${activeClasses}"
+                    >
+                        <span>${cat}</span>
+                        <span class="text-[10px] px-1.5 py-0.2 rounded-full tabular-nums ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-brand-muted'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function getFilteredProducts() {
+            const q = state.searchQuery.trim().toLowerCase();
+            let list = PRODUCTS.filter(p => {
+                const matchesCat = state.selectedCategory === "Wszystkie" || p.category === state.selectedCategory;
+                if (!matchesCat) return false;
+                if (!q) return true;
+                const idString = `#${p.id}`;
+                return p.name.toLowerCase().includes(q) || idString.includes(q) || String(p.id) === q;
+            });
+
+            if (state.sortBy === "name-asc") {
+                list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+            } else if (state.sortBy === "price-asc") {
+                list = [...list].sort((a, b) => a.price - b.price);
+            } else if (state.sortBy === "price-desc") {
+                list = [...list].sort((a, b) => b.price - a.price);
+            }
+            return list;
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('productsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const countEl = document.getElementById('productsCount');
+            const titleEl = document.getElementById('currentCategoryTitle');
+
+            const filtered = getFilteredProducts();
+            countEl.textContent = filtered.length;
+            titleEl.textContent = state.selectedCategory === "Wszystkie" ? "Wszystkie produkty" : state.selectedCategory;
+
+            if (filtered.length === 0) {
+                container.innerHTML = "";
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            if (state.viewMode === 'grid') {
+                container.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4";
+                container.innerHTML = filtered.map(product => renderProductCard(product)).join('');
+            } else {
+                container.className = "bg-white border border-brand-border rounded-xl overflow-hidden divide-y divide-brand-border";
+                container.innerHTML = filtered.map(product => renderProductRow(product)).join('');
+            }
+        }
+
+        // Karta produktu (Widok kafelków)
+        function renderProductCard(product) {
+            const inCartQty = state.cart[product.id] || 0;
+            const depositInfo = product.bottles > 0
+                ? `<div class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                     <span>+ ${formatPLN(product.bottles * DEPOSIT_PER_BOTTLE)} kaucja (${product.bottles} szt.)</span>
+                   </div>`
+                : '';
+
+            return `
+                <article class="bg-white border ${inCartQty > 0 ? 'border-brand-accent/60 ring-1 ring-brand-accent/20' : 'border-brand-border'} rounded-xl flex flex-col justify-between transition-all hover:shadow-sm">
+                    <div>
+                        <!-- Obszar zdjęcia z automatycznym fallbackiem na ikonę kategorii -->
+                        <div class="relative h-36 bg-slate-50/90 border-b border-brand-border rounded-t-xl flex items-center justify-center overflow-hidden p-3">
+                            <img 
+                                src="zdjecia/${product.id}.jpg" 
+                                alt="${product.name}"
+                                loading="lazy"
+                                onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                                class="max-h-full max-w-full object-contain"
+                            >
+                            <div class="hidden flex flex-col items-center justify-center text-center">
+                                ${getCategoryIconSVG(product.category)}
+                                <span class="text-[10px] font-medium text-slate-400 mt-1.5">Nr kat. #${product.id}</span>
+                            </div>
+
+                            <!-- Numer katalogowy w rogu -->
+                            <span class="absolute top-2.5 left-2.5 text-[10px] font-semibold text-slate-500 bg-white/90 border border-slate-200 px-1.5 py-0.5 rounded tabular-nums">
+                                #${product.id}
+                            </span>
+
+                            ${inCartQty > 0 ? `
+                                <span class="absolute top-2.5 right-2.5 text-[10px] font-semibold text-brand-accent bg-brand-accentLight border border-[#C6DFD5] px-2 py-0.5 rounded-full tabular-nums">
+                                    W koszyku: ${inCartQty}
+                                </span>
+                            ` : ''}
+                        </div>
+
+                        <!-- Opis i kategoria -->
+                        <div class="p-4 pb-2">
+                            <span class="block text-[11px] text-brand-muted mb-1 truncate">${product.category}</span>
+                            <h3 class="text-sm font-semibold text-brand-text leading-snug line-clamp-2 min-h-[2.5rem]" title="${product.name}">
+                                ${product.name}
+                            </h3>
+                            ${depositInfo}
+                        </div>
+                    </div>
+
+                    <!-- Cena netto i sterowanie ilością -->
+                    <div class="p-4 pt-2 mt-auto">
+                        <div class="flex items-baseline justify-between mb-3 pt-2 border-t border-slate-100">
+                            <div>
+                                <span class="text-lg font-bold text-brand-primary tabular-nums">${formatPLN(product.price)}</span>
+                                <span class="text-xs font-medium text-brand-muted ml-0.5">netto</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center border border-brand-border rounded-lg bg-slate-50">
+                                <button type="button" onclick="adjustCardInput(${product.id}, -1)" class="w-8 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-200/70 rounded-l-lg font-medium transition-colors" aria-label="Zmniejsz ilość">−</button>
+                                <input 
+                                    type="number" 
+                                    id="qty-input-${product.id}" 
+                                    value="1" 
+                                    min="1" 
+                                    max="999"
+                                    aria-label="Ilość sztuk"
+                                    class="w-10 h-9 text-center text-xs font-semibold bg-transparent text-brand-text tabular-nums focus:outline-none"
+                                >
+                                <button type="button" onclick="adjustCardInput(${product.id}, 1)" class="w-8 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-200/70 rounded-r-lg font-medium transition-colors" aria-label="Zwiększ ilość">+</button>
+                            </div>
+
+                            <button 
+                                type="button" 
+                                onclick="addToCartFromCard(${product.id})"
+                                class="flex-1 h-9 px-3 bg-brand-primary hover:bg-brand-primaryHover text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>Dodaj</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // Wiersz produktu (Widok kompaktowej listy B2B)
+        function renderProductRow(product) {
+            const inCartQty = state.cart[product.id] || 0;
+            const depositText = product.bottles > 0
+                ? `<span class="text-[11px] text-slate-500 ml-2">(+ ${formatPLN(product.bottles * DEPOSIT_PER_BOTTLE)} kaucja)</span>`
+                : '';
+
+            return `
+                <div class="p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors ${inCartQty > 0 ? 'bg-brand-accentLight/30' : ''}">
+                    <div class="flex items-start sm:items-center gap-3 min-w-0">
+                        <span class="text-xs font-semibold text-slate-400 tabular-nums w-9 shrink-0">#${product.id}</span>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-medium text-brand-text leading-snug">
+                                ${product.name}
+                                ${depositText}
+                            </h3>
+                            <span class="text-[11px] text-brand-muted">${product.category}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-4 shrink-0 pl-12 sm:pl-0">
+                        <div class="text-right">
+                            <span class="text-sm font-bold text-brand-primary tabular-nums">${formatPLN(product.price)}</span>
+                            <span class="text-[11px] text-brand-muted">netto</span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            ${inCartQty > 0 ? `
+                                <span class="text-[11px] font-semibold text-brand-accent bg-brand-accentLight px-2 py-1 rounded tabular-nums">
+                                    ${inCartQty} w koszyku
+                                </span>
+                            ` : ''}
+                            <div class="flex items-center border border-brand-border rounded-lg bg-white">
+                                <button type="button" onclick="adjustCardInput(${product.id}, -1)" class="w-7 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-l-lg text-xs">−</button>
+                                <input 
+                                    type="number" 
+                                    id="qty-input-${product.id}" 
+                                    value="1" 
+                                    min="1" 
+                                    max="999"
+                                    class="w-9 h-8 text-center text-xs font-semibold bg-transparent text-brand-text tabular-nums focus:outline-none"
+                                >
+                                <button type="button" onclick="adjustCardInput(${product.id}, 1)" class="w-7 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-r-lg text-xs">+</button>
+                            </div>
+                            <button 
+                                type="button" 
+                                onclick="addToCartFromCard(${product.id})"
+                                class="h-8 px-3 bg-brand-primary hover:bg-brand-primaryHover text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                            >
+                                Dodaj
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===================================================================
+        // AKCJE FILTRÓW, WYSZUKIWANIA I WIDOKU
+        // ===================================================================
+
+        function selectCategory(category) {
+            state.selectedCategory = category;
+            renderCategoryTabs();
+            renderProducts();
+        }
+
+        function handleSearch(value) {
+            state.searchQuery = value;
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (value.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderProducts();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = "";
+            handleSearch("");
+            input.focus();
+        }
+
+        function handleSort(value) {
+            state.sortBy = value;
+            renderProducts();
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const gridBtn = document.getElementById('viewGridBtn');
+            const listBtn = document.getElementById('viewListBtn');
+
+            if (mode === 'grid') {
+                gridBtn.className = "p-1.5 rounded-md text-xs font-medium flex items-center gap-1 bg-brand-primary text-white transition-colors";
+                listBtn.className = "p-1.5 rounded-md text-xs font-medium flex items-center gap-1 text-brand-muted hover:text-brand-text transition-colors";
+            } else {
+                listBtn.className = "p-1.5 rounded-md text-xs font-medium flex items-center gap-1 bg-brand-primary text-white transition-colors";
+                gridBtn.className = "p-1.5 rounded-md text-xs font-medium flex items-center gap-1 text-brand-muted hover:text-brand-text transition-colors";
+            }
+            renderProducts();
+        }
+
+        function resetFilters(event) {
+            if (event) event.preventDefault();
+            state.selectedCategory = "Wszystkie";
+            state.searchQuery = "";
+            state.sortBy = "default";
+            document.getElementById('searchInput').value = "";
+            document.getElementById('sortSelect').value = "default";
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderCategoryTabs();
+            renderProducts();
+        }
+
+        // ===================================================================
+        // LOGIKA KOSZYKA I AUTOMATYCZNEGO NALICZANIA KAUCJI
+        // ===================================================================
+
+        function adjustCardInput(productId, delta) {
+            const input = document.getElementById(`qty-input-${productId}`);
+            if (!input) return;
+            const current = parseInt(input.value, 10) || 1;
+            const next = Math.max(1, Math.min(999, current + delta));
+            input.value = next;
+        }
+
+        function addToCartFromCard(productId) {
+            const input = document.getElementById(`qty-input-${productId}`);
+            const qty = Math.max(1, parseInt(input ? input.value : 1, 10) || 1);
+            if (input) input.value = 1;
+
+            state.cart[productId] = (state.cart[productId] || 0) + qty;
+            saveCartToStorage();
+            updateCartUI();
+            renderProducts();
+
+            const product = PRODUCTS.find(p => p.id === productId);
+            showToast(`Dodano: ${product.name} (${qty} szt.)`);
+        }
+
+        function updateCartQuantity(productId, newQty) {
+            const qty = parseInt(newQty, 10);
+            if (isNaN(qty) || qty <= 0) {
+                delete state.cart[productId];
+            } else {
+                state.cart[productId] = Math.min(999, qty);
+            }
+            saveCartToStorage();
+            updateCartUI();
+            renderProducts();
+        }
+
+        function removeFromCart(productId) {
+            delete state.cart[productId];
+            saveCartToStorage();
+            updateCartUI();
+            renderProducts();
+        }
+
+        function clearCart() {
+            state.cart = {};
+            saveCartToStorage();
+            updateCartUI();
+            renderProducts();
+        }
+
+        function calculateCartTotals() {
+            let totalItemsCount = 0;
+            let productsNetto = 0;
+            let totalBottles = 0;
+
+            const items = [];
+            for (const [idStr, qty] of Object.entries(state.cart)) {
+                const product = PRODUCTS.find(p => p.id === Number(idStr));
+                if (!product || qty <= 0) continue;
+
+                const lineNetto = product.price * qty;
+                const lineBottles = product.bottles * qty;
+
+                totalItemsCount += qty;
+                productsNetto += lineNetto;
+                totalBottles += lineBottles;
+
+                items.push({
+                    product,
+                    qty,
+                    lineNetto,
+                    lineBottles,
+                    lineDeposit: lineBottles * DEPOSIT_PER_BOTTLE
+                });
+            }
+
+            const depositTotal = totalBottles * DEPOSIT_PER_BOTTLE;
+            const grandTotal = productsNetto + depositTotal;
+
+            return {
+                items,
+                totalItemsCount,
+                productsNetto,
+                totalBottles,
+                depositTotal,
+                grandTotal
+            };
+        }
+
+        function updateCartUI() {
+            const totals = calculateCartTotals();
+
+            // Aktualizacja liczników w górnym pasku
+            document.getElementById('desktopCartBadge').textContent = totals.totalItemsCount;
+            document.getElementById('desktopCartTotal').textContent = `${formatPLN(totals.grandTotal)} netto`;
+            document.getElementById('mobileCartBadge').textContent = totals.totalItemsCount;
+            document.getElementById('mobileCartTotal').textContent = formatPLN(totals.grandTotal);
+
+            const listEl = document.getElementById('cartItemsList');
+            const emptyEl = document.getElementById('emptyCartMessage');
+            const checkoutEl = document.getElementById('checkoutSection');
+            const clearBtn = document.getElementById('clearCartBtn');
+            const successScreen = document.getElementById('orderSuccessScreen');
+
+            // Jeśli widoczny jest ekran sukcesu, nie nadpisuj widoku dopóki użytkownik go nie zamknie
+            if (!successScreen.classList.contains('hidden')) {
+                return;
+            }
+
+            if (totals.items.length === 0) {
+                listEl.innerHTML = "";
+                emptyEl.classList.remove('hidden');
+                checkoutEl.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            checkoutEl.classList.remove('hidden');
+            clearBtn.classList.remove('hidden');
+
+            // Renderowanie pozycji w koszyku
+            listEl.innerHTML = totals.items.map(({ product, qty, lineNetto, lineBottles, lineDeposit }) => `
+                <div class="bg-white border border-brand-border rounded-xl p-3.5 flex flex-col gap-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-semibold text-slate-400 tabular-nums">#${product.id}</span>
+                            <h4 class="text-xs font-semibold text-brand-text leading-snug">${product.name}</h4>
+                            <p class="text-[11px] text-brand-muted mt-0.5 tabular-nums">
+                                Cena jedn.: ${formatPLN(product.price)} netto
+                                ${lineBottles > 0 ? `<span class="text-slate-600 font-medium"> • Kaucja: +${formatPLN(lineDeposit)} (${lineBottles} but.)</span>` : ''}
+                            </p>
+                        </div>
+                        <button onclick="removeFromCart(${product.id})" class="text-slate-400 hover:text-red-600 p-1 rounded transition-colors" title="Usuń pozycję">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <div class="flex items-center border border-brand-border rounded-lg bg-slate-50">
+                            <button type="button" onclick="updateCartQuantity(${product.id}, ${qty - 1})" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200/70 rounded-l-lg text-xs font-bold">−</button>
+                            <input 
+                                type="number" 
+                                value="${qty}" 
+                                min="1" 
+                                max="999"
+                                onchange="updateCartQuantity(${product.id}, this.value)"
+                                class="w-10 h-7 text-center text-xs font-semibold bg-transparent text-brand-text tabular-nums focus:outline-none"
+                            >
+                            <button type="button" onclick="updateCartQuantity(${product.id}, ${qty + 1})" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-200/70 rounded-r-lg text-xs font-bold">+</button>
+                        </div>
+
+                        <div class="text-right tabular-nums">
+                            <span class="text-sm font-bold text-brand-primary">${formatPLN(lineNetto)}</span>
+                            <span class="text-[10px] text-brand-muted">netto</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Aktualizacja podsumowania kwot
+            document.getElementById('summaryProductsNetto').textContent = `${formatPLN(totals.productsNetto)} netto`;
+
+            const depositRow = document.getElementById('summaryDepositRow');
+            if (totals.depositTotal > 0) {
+                depositRow.classList.remove('hidden');
+                document.getElementById('summaryBottlesCount').textContent = totals.totalBottles;
+                document.getElementById('summaryDepositTotal').textContent = formatPLN(totals.depositTotal);
+            } else {
+                depositRow.classList.add('hidden');
+            }
+
+            document.getElementById('summaryGrandTotal').textContent = formatPLN(totals.grandTotal);
+        }
+
+        function toggleCart(open) {
+            const overlay = document.getElementById('cartOverlay');
+            const drawer = document.getElementById('cartDrawer');
+
+            if (open) {
+                overlay.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    drawer.classList.remove('translate-x-full');
+                });
+                document.body.style.overflow = 'hidden';
+            } else {
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 200);
+                document.body.style.overflow = '';
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        // ===================================================================
+        // WYSYŁKA ZAMÓWIENIA DO SKLEPU (WEB3FORMS + FALLBACK MAILTO)
+        // ===================================================================
+
+        function clearFieldError(errorId) {
+            document.getElementById(errorId).classList.add('hidden');
+        }
+
+        function buildOrderEmailText(companyName, cleanNip, notes, totals) {
+            const now = new Date();
+            const dateStr = now.toLocaleString('pl-PL', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            let lines = [];
+            lines.push(`NOWE ZAMÓWIENIE – ZAOPATRZ SIĘ`);
+            lines.push(`Data złożenia: ${dateStr}`);
+            lines.push(`--------------------------------------------------`);
+            lines.push(`ZAMAWIAJĄCY: ${companyName}`);
+            lines.push(`NIP: ${cleanNip}`);
+            if (notes) {
+                lines.push(`UWAGI: ${notes}`);
+            }
+            lines.push(`--------------------------------------------------`);
+            lines.push(`ZAMÓWIONE PRODUKTY (CENY NETTO):`);
+
+            totals.items.forEach(({ product, qty, lineNetto, lineBottles, lineDeposit }, index) => {
+                let line = `${index + 1}. [#${product.id}] ${product.name} — ${qty} szt. × ${formatPLN(product.price)} = ${formatPLN(lineNetto)} netto`;
+                if (lineBottles > 0) {
+                    line += ` (+ kaucja ${lineBottles} but.: ${formatPLN(lineDeposit)})`;
+                }
+                lines.push(line);
+            });
+
+            lines.push(`--------------------------------------------------`);
+            lines.push(`Suma produktów (netto): ${formatPLN(totals.productsNetto)}`);
+            if (totals.depositTotal > 0) {
+                lines.push(`Kaucja za butelki PET (${totals.totalBottles} szt. × 0,50 zł): ${formatPLN(totals.depositTotal)}`);
+            }
+            lines.push(`RAZEM DO ZAPŁATY (netto + ew. kaucja): ${formatPLN(totals.grandTotal)}`);
+
+            return lines.join('\n');
+        }
+
+        async function submitOrder(event) {
+            event.preventDefault();
+
+            const companyInput = document.getElementById('companyName');
+            const nipInput = document.getElementById('companyNip');
+            const notesInput = document.getElementById('orderNotes');
+            const submitBtn = document.getElementById('submitOrderBtn');
+            const errorBox = document.getElementById('submitErrorBox');
+
+            errorBox.classList.add('hidden');
+
+            const companyName = companyInput.value.trim();
+            const cleanNip = nipInput.value.replace(/[\s-]/g, '');
+            const notes = notesInput.value.trim();
+
+            let isValid = true;
+            if (companyName.length < 2) {
+                document.getElementById('companyNameError').classList.remove('hidden');
+                isValid = false;
+            } else {
+                document.getElementById('companyNameError').classList.add('hidden');
+            }
+
+            if (!isValidPolishNIP(cleanNip)) {
+                document.getElementById('companyNipError').classList.remove('hidden');
+                isValid = false;
+            } else {
+                document.getElementById('companyNipError').classList.add('hidden');
+            }
+
+            if (!isValid) return;
+
+            const totals = calculateCartTotals();
+            if (totals.items.length === 0) return;
+
+            const emailBody = buildOrderEmailText(companyName, cleanNip, notes, totals);
+            const emailSubject = `Zamówienie B2B: ${companyName} (NIP: ${cleanNip})`;
+            const mailtoUrl = `mailto:${STORE_EMAIL}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+
+            state.lastFormattedOrder = emailBody;
+
+            // Sprawdzenie czy właściciel wkleił swój klucz Web3Forms
+            const isKeyConfigured = WEB3FORMS_ACCESS_KEY && WEB3FORMS_ACCESS_KEY !== "TUTAJ_WKLEJ_SWOJ_KLUCZ_WEB3FORMS";
+
+            if (!isKeyConfigured) {
+                // Tryb podglądu przed wklejeniem klucza Web3Forms
+                showOrderConfirmation(emailBody, mailtoUrl, true);
+                return;
+            }
+
+            // Wysyłka w tle przez API Web3Forms
+            submitBtn.disabled = true;
+            const originalBtnHTML = submitBtn.innerHTML;
+            submitBtn.innerHTML = `<span>Wysyłanie zamówienia...</span>`;
+
+            try {
+                const response = await fetch("https://api.web3forms.com/submit", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        access_key: WEB3FORMS_ACCESS_KEY,
+                        subject: emailSubject,
+                        from_name: "Sklep Zaopatrz Się",
+                        Firma: companyName,
+                        NIP: cleanNip,
+                        Wartosc_netto: formatPLN(totals.productsNetto),
+                        Kaucja_PET: formatPLN(totals.depositTotal),
+                        Razem: formatPLN(totals.grandTotal),
+                        Zamowienie: emailBody
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showOrderConfirmation(emailBody, mailtoUrl, false);
+                } else {
+                    throw new Error(result.message || "Błąd podczas wysyłania formularza.");
+                }
+            } catch (err) {
+                document.getElementById('submitErrorText').textContent =
+                    "Nie udało się automatycznie wysłać zamówienia (sprawdź połączenie z internetem lub klucz API).";
+                document.getElementById('fallbackMailtoLink').href = mailtoUrl;
+                errorBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHTML;
+            }
+        }
+
+        function showOrderConfirmation(emailBody, mailtoUrl, isDemoMode) {
+            // Wyczyść koszyk po złożeniu zamówienia
+            state.cart = {};
+            saveCartToStorage();
+            renderProducts();
+
+            // Zaktualizuj liczniki w pasku górnym na 0
+            document.getElementById('desktopCartBadge').textContent = "0";
+            document.getElementById('desktopCartTotal').textContent = "0,00 zł netto";
+            document.getElementById('mobileCartBadge').textContent = "0";
+            document.getElementById('mobileCartTotal').textContent = "0,00 zł";
+
+            // Ukryj listę koszyka i formularz, pokaż potwierdzenie
+            document.getElementById('cartItemsList').innerHTML = "";
+            document.getElementById('emptyCartMessage').classList.add('hidden');
+            document.getElementById('checkoutSection').classList.add('hidden');
+            document.getElementById('clearCartBtn').classList.add('hidden');
+
+            document.getElementById('sentOrderPreview').textContent = emailBody;
+
+            const demoNotice = document.getElementById('demoKeyNotice');
+            if (isDemoMode) {
+                demoNotice.classList.remove('hidden');
+                document.getElementById('demoMailtoBtn').href = mailtoUrl;
+                document.getElementById('successSubtext').textContent =
+                    "Zamówienie zostało przygotowane. Poniżej znajduje się dokładna treść, która trafi na biuro.zaopatrzsie@gmail.com po wklejeniu klucza Web3Forms.";
+            } else {
+                demoNotice.classList.add('hidden');
+                document.getElementById('successSubtext').innerHTML =
+                    "Twoja lista produktów została przesłana bezpośrednio na adres <strong>biuro.zaopatrzsie@gmail.com</strong>.";
+            }
+
+            document.getElementById('orderSuccessScreen').classList.remove('hidden');
+        }
+
+        function closeSuccessAndReset() {
+            document.getElementById('orderSuccessScreen').classList.add('hidden');
+            document.getElementById('orderForm').reset();
+            updateCartUI();
+            toggleCart(false);
+        }
+
+        function copyOrderSummary() {
+            const text = state.lastFormattedOrder;
+            if (!text) return;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById('copySummaryBtn');
+            btn.textContent = "Skopiowano!";
+            setTimeout(() => {
+                btn.textContent = "Kopiuj treść";
+            }, 2000);
+        }
+
+        // ===================================================================
+        // INICJALIZACJA APLIKACJI PO ZAŁADOWANIU STRONY
+        // ===================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategoryTabs();
+            renderProducts();
+            updateCartUI();
+        });
+    </script>
+</body>
+</html>
